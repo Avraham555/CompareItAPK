@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CompareIt</string>
+    <string name="title_activity_main">CompareIt</string>
+    <string name="package_name">com.avraham555.compareitv2</string>
+    <string name="custom_url_scheme">com.avraham555.compareitv2</string>
+</resources>

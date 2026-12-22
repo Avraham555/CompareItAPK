@@ -1,0 +1,2549 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Сравни · AI Comparison</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    :root {
+      --panel: rgba(255,255,255,0.04);
+      --panel-hover: rgba(255,255,255,0.06);
+      --border: rgba(255,255,255,0.09);
+      --text: #e9e9f2;
+      --muted: #8a8aa3;
+      --accent: #7c5cff;
+      --accent-2: #ff5c9d;
+      --error: #ff6b6b;
+      --success: #51cf9a;
+      --notif: #ff4b5c;
+      --radius: 16px;
+    }
+    html, body { height: 100%; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 20% 0%, #14101f 0%, #0a0a12 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 16px 32px;
+      position: relative;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+    body::before, body::after {
+      content: "";
+      position: fixed;
+      width: 520px; height: 520px;
+      border-radius: 50%;
+      filter: blur(140px);
+      opacity: 0.35;
+      z-index: -1;
+      pointer-events: none;
+      will-change: transform;
+    }
+    body::before {
+      background: #7c5cff;
+      top: -220px; left: -120px;
+      animation: float 16s ease-in-out infinite;
+    }
+    body::after {
+      background: #ff5c9d;
+      bottom: -240px; right: -140px;
+      animation: float 22s ease-in-out infinite reverse;
+    }
+    @keyframes float {
+      0%, 100% { transform: translate(0,0) scale(1); }
+      50%      { transform: translate(60px,40px) scale(1.05); }
+    }
+    .app {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      animation: fadeUp .5s ease both;
+    }
+    .brand-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .brand-mark {
+      width: 10px; height: 10px;
+      border-radius: 3px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 12px rgba(124, 92, 255, 0.7);
+    }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .key-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font: inherit;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all .2s ease;
+    }
+    .key-btn:hover {
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      background: var(--panel-hover);
+    }
+    .key-status {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background .2s ease, box-shadow .2s ease;
+    }
+    .key-status.ok {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    .theoretical-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      margin-top: -4px;
+      margin-bottom: 2px;
+      animation: fadeUp .55s ease both;
+    }
+    .theoretical-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: all .2s ease;
+    }
+    .theoretical-btn:hover {
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      background: var(--panel-hover);
+      transform: translateY(-1px);
+    }
+    .theoretical-btn svg { width: 16px; height: 16px; fill: currentColor; opacity: 0.9; }
+    .notif-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--notif);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 10px rgba(255, 75, 92, 0.7);
+      animation: notifPop .3s ease;
+    }
+    @keyframes notifPop {
+      0% { transform: scale(0.4); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .hero { text-align: center; padding: 0 0 6px; animation: fadeUp .6s ease both; }
+    .hero h1 {
+      font-size: clamp(26px, 5vw, 40px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(120deg, #fff, #b9a8ff 60%, #ff9dc4);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero p { color: var(--muted); margin-top: 6px; font-size: 14px; }
+    .key-panel {
+      background: var(--panel);
+      border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      backdrop-filter: blur(10px);
+      animation: fadeUp .3s ease both;
+    }
+    .key-panel label {
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .key-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .key-row + .key-row { margin-top: 8px; }
+    .key-row input {
+      flex: 1 1 220px;
+      background: rgba(0,0,0,0.25);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .2s ease;
+    }
+    .key-row input:focus { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+    .key-hint { margin-top: 8px; font-size: 12px; color: var(--muted); }
+    .key-hint a { color: #b9a8ff; text-decoration: none; }
+    .key-hint a:hover { text-decoration: underline; }
+    .primary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(124, 92, 255, 0.3);
+      transition: transform .15s ease, opacity .2s ease;
+      white-space: nowrap;
+    }
+    .primary-btn:hover { transform: translateY(-1px); }
+    .ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all .2s ease;
+    }
+    .ghost:hover {
+      color: var(--text);
+      border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+    }
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+    .object-card, .prompt-card, .response-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      backdrop-filter: blur(10px);
+      transition: border-color .25s ease, background .25s ease;
+    }
+    .object-card:focus-within, .prompt-card:focus-within {
+      border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+      background: var(--panel-hover);
+    }
+    .object-card label, .prompt-card label {
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .object-card input, .prompt-card textarea {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font: inherit;
+      font-size: 15px;
+      resize: vertical;
+    }
+    .object-card input::placeholder, .prompt-card textarea::placeholder {
+      color: color-mix(in srgb, var(--muted) 70%, transparent);
+    }
+    .vs-badge {
+      align-self: center;
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 24px rgba(124, 92, 255, 0.5);
+      animation: pulse 2.6s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1);    box-shadow: 0 0 24px rgba(124,92,255,.45); }
+      50%      { transform: scale(1.06); box-shadow: 0 0 36px rgba(255,92,157,.55); }
+    }
+    .prompt-card textarea { min-height: 88px; }
+    .prompt-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip {
+      background: var(--panel-hover);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all .2s ease;
+    }
+    .chip:hover {
+      color: var(--text);
+      border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+      transform: translateY(-1px);
+    }
+    .submit {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform .15s ease, box-shadow .2s ease, opacity .2s ease;
+      box-shadow: 0 8px 24px rgba(124, 92, 255, 0.35);
+    }
+    .submit:hover:not(:disabled) { transform: translateY(-1px); }
+    .submit:disabled { opacity: 0.6; cursor: wait; }
+    .submit-spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .response-card { position: relative; animation: fadeUp .4s ease both; }
+    .response-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .response-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .response-actions { display: flex; align-items: center; gap: 8px; }
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: blink 1.6s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100% { opacity:1; } 50% { opacity:.4; } }
+
+    .tts-btn {
+      width: 32px; height: 32px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.85);
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all .2s ease;
+      flex-shrink: 0;
+    }
+    .tts-btn svg { width: 16px; height: 16px; display: block; fill: currentColor; }
+    .tts-btn:hover:not(:disabled) { background: #fff; color: #14101f; border-color: #fff; }
+    .tts-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .tts-btn.speaking {
+      background: #fff; color: #14101f; border-color: #fff;
+      animation: ttsPulse 1.2s ease-in-out infinite;
+    }
+    @keyframes ttsPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0.45); }
+      50%      { box-shadow: 0 0 0 6px rgba(255,255,255,0); }
+    }
+    .tts-btn .icon-stop { display: none; }
+    .tts-btn.speaking .icon-speaker { display: none; }
+    .tts-btn.speaking .icon-stop { display: block; }
+
+    .response-body { font-size: 15px; line-height: 1.7; }
+    .response-body h1, .response-body h2, .response-body h3,
+    .theoretical-body h1, .theoretical-body h2, .theoretical-body h3 {
+      margin: 1em 0 0.5em; font-weight: 700; letter-spacing: -0.01em;
+    }
+    .response-body h1, .theoretical-body h1 { font-size: 22px; }
+    .response-body h2, .theoretical-body h2 { font-size: 18px; color: color-mix(in srgb, var(--accent) 70%, var(--text)); }
+    .response-body h3, .theoretical-body h3 { font-size: 16px; }
+    .response-body p, .theoretical-body p { margin: 0.6em 0; }
+    .response-body strong, .theoretical-body strong { color: #fff; }
+    .response-body ul, .response-body ol,
+    .theoretical-body ul, .theoretical-body ol { padding-left: 1.4em; margin: 0.6em 0; }
+    .response-body li, .theoretical-body li { margin: 0.3em 0; }
+    .response-body code, .theoretical-body code {
+      background: rgba(255,255,255,0.08);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.9em;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    }
+    .response-body pre, .theoretical-body pre {
+      background: rgba(0,0,0,0.35);
+      padding: 12px 14px;
+      border-radius: 10px;
+      overflow-x: auto;
+      margin: 0.8em 0;
+    }
+    .response-body pre code, .theoretical-body pre code { background: none; padding: 0; }
+    .response-body table, .theoretical-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.8em 0;
+      font-size: 14px;
+    }
+    .response-body th, .response-body td,
+    .theoretical-body th, .theoretical-body td {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      text-align: left;
+    }
+    .response-body th, .theoretical-body th { background: rgba(255,255,255,0.04); font-weight: 600; }
+    .response-body blockquote, .theoretical-body blockquote {
+      border-left: 3px solid var(--accent);
+      padding-left: 12px;
+      margin: 0.8em 0;
+      color: var(--muted);
+    }
+    .caret {
+      display: inline-block;
+      width: 8px;
+      height: 1.05em;
+      margin-left: 2px;
+      vertical-align: text-bottom;
+      background: var(--accent);
+      border-radius: 1px;
+      animation: caretBlink .9s steps(1) infinite;
+    }
+    @keyframes caretBlink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+    .error { color: var(--error); }
+    .placeholder { color: var(--muted); }
+    .tts-message { font-size: 12px; color: var(--muted); margin-top: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tts-retry-btn {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #fff;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .tts-retry-btn:hover { background: #fff; color: #14101f; }
+
+    .theoretical-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(10, 10, 18, 0.88);
+      backdrop-filter: blur(16px);
+      display: flex;
+      justify-content: center;
+      overflow-y: auto;
+      padding: 20px 16px 40px;
+      animation: fadeIn .25s ease both;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .theoretical-modal {
+      width: 100%;
+      max-width: 920px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: fadeUp .3s ease both;
+    }
+    .theoretical-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .back-btn {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all .2s ease;
+      flex-shrink: 0;
+    }
+    .back-btn:hover { background: #fff; color: #14101f; border-color: #fff; }
+    .back-btn svg { width: 18px; height: 18px; fill: currentColor; }
+    .theoretical-title { font-size: 18px; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
+    .theoretical-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+    }
+    .theoretical-sub { font-size: 12.5px; color: var(--muted); }
+    .theoretical-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      backdrop-filter: blur(10px);
+    }
+    .theoretical-toolbar {
+      display: flex;
+      justify-content: flex-start;
+      margin-bottom: 14px;
+    }
+    .theoretical-body { font-size: 15px; line-height: 1.75; }
+    .theoretical-empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 12px;
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    .footer {
+      text-align: center;
+      color: color-mix(in srgb, var(--muted) 70%, transparent);
+      font-size: 12px;
+      margin-top: 4px;
+    }
+    .shake { animation: shake .4s ease; }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @media (max-width: 640px) {
+      .compare-grid { grid-template-columns: 1fr; }
+      .vs-badge { justify-self: center; margin: -6px 0; }
+      .theoretical-actions { margin-left: 0; width: 100%; justify-content: space-between; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="topbar">
+      <div class="brand-mini">
+        <span class="brand-mark"></span>
+        <span>Compare Lab</span>
+      </div>
+      <div class="top-actions">
+        <button id="keyToggleBtn" class="key-btn" type="button">
+          <span class="key-status" id="keyStatusDot"></span>
+          <span id="keyBtnLabel">Ключ API</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="theoretical-bar">
+      <button id="theoreticalBtn" class="theoretical-btn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2zm-2.5 18h5v1a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-1z"/>
+        </svg>
+        <span>Теоретические события</span>
+        <span id="theoreticalBadge" class="notif-badge" hidden>1</span>
+      </button>
+    </div>
+
+    <header class="hero">
+      <h1>Сравни · AI</h1>
+      <p>Впиши два объекта и опиши, что хочешь узнать</p>
+    </header>
+
+    <section class="key-panel" id="keyPanel" hidden>
+      <label for="apiKeyInput">OpenRouter API Key</label>
+      <div class="key-row">
+        <input id="apiKeyInput" type="password" placeholder="sk-or-v1-..." autocomplete="off" spellcheck="false" />
+        <button id="showKeyBtn" class="ghost" type="button">Показать</button>
+        <button id="saveKeyBtn" class="primary-btn" type="button">Сохранить</button>
+      </div>
+      <div class="key-row">
+        <input id="modelInput" type="text" placeholder="Модель (опционально), напр. nvidia/nemotron-3-ultra-550b-a55b:free" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="key-hint">
+        Ключ хранится только на этом устройстве. Получить бесплатно:
+        <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">OpenRouter → Keys</a>.
+        По умолчанию используются бесплатные модели OpenRouter.
+      </div>
+    </section>
+
+    <section class="compare-grid" id="compareGrid">
+      <div class="object-card">
+        <label for="left">Объект A</label>
+        <input id="left" type="text" placeholder="Vivo X500 Pro Max" autocomplete="off" />
+      </div>
+      <div class="vs-badge" aria-hidden="true">VS</div>
+      <div class="object-card">
+        <label for="right">Объект B</label>
+        <input id="right" type="text" placeholder="Xiaomi 18 Pro Max" autocomplete="off" />
+      </div>
+    </section>
+
+    <section class="prompt-card">
+      <label for="prompt">Что сравниваем?</label>
+      <textarea id="prompt" rows="4"
+        placeholder="Например: сравни смартфоны по характеристикам, обновлениям и цене. Что лучше выбрать в 2026 году?"></textarea>
+      <div class="prompt-footer">
+        <div class="chips">
+          <button class="chip" type="button" data-example="goku-vegeta">Гоку vs Веджета</button>
+          <button class="chip" type="button" data-example="phones">Смартфоны 2026</button>
+          <button class="chip" type="button" data-example="cities">Города для жизни</button>
+        </div>
+        <button id="submit" class="submit" type="button">
+          <span class="submit-label">Сравнить</span>
+          <span class="submit-spinner" hidden></span>
+        </button>
+      </div>
+    </section>
+
+    <section class="response-card" id="responseCard" hidden>
+      <div class="response-header">
+        <div class="response-title"><span class="dot"></span><span>Результат</span></div>
+        <div class="response-actions">
+          <button id="ttsBtn" class="tts-btn" type="button" title="Озвучить ответ" aria-label="Озвучить ответ" disabled>
+            <svg class="icon-speaker" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4.03v8.06A4.5 4.5 0 0 0 16.5 12zm-2.5-8.8v2.06a7 7 0 0 1 0 13.48v2.06a9 9 0 0 0 0-17.6z"/>
+            </svg>
+            <svg class="icon-stop" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6h12v12H6z"/>
+            </svg>
+          </button>
+          <button id="copy" class="ghost" type="button">Копировать</button>
+        </div>
+      </div>
+      <article id="response" class="response-body"></article>
+      <div id="ttsMessage" class="tts-message" hidden></div>
+    </section>
+
+    <footer class="footer">Pre-alpha · AI-ответы могут быть неточными</footer>
+  </main>
+
+  <div id="theoreticalOverlay" class="theoretical-overlay" hidden>
+    <div class="theoretical-modal">
+      <div class="theoretical-header">
+        <button id="theoreticalBackBtn" class="back-btn" type="button" title="Назад в лобби" aria-label="Назад в лобби">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+          </svg>
+        </button>
+        <div class="theoretical-title">Теоретические события</div>
+        <div class="theoretical-actions">
+          <div class="theoretical-sub" id="theoreticalSub"></div>
+          <button id="theoreticalTtsBtn" class="tts-btn" type="button" title="Озвучить событие" aria-label="Озвучить событие" disabled>
+            <svg class="icon-speaker" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4.03v8.06A4.5 4.5 0 0 0 16.5 12zm-2.5-8.8v2.06a7 7 0 0 1 0 13.48v2.06a9 9 0 0 0 0-17.6z"/>
+            </svg>
+            <svg class="icon-stop" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6h12v12H6z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="theoretical-card">
+        <div class="theoretical-toolbar" id="theoreticalToolbar" hidden>
+          <button id="theoreticalRetryBtn" class="primary-btn" type="button">Сгенерировать событие</button>
+        </div>
+        <article id="theoreticalBody" class="theoretical-body"></article>
+        <div id="theoreticalTtsMessage" class="tts-message" hidden></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const leftEl       = $('left');
+    const rightEl      = $('right');
+    const promptEl     = $('prompt');
+    const submitBtn    = $('submit');
+    const responseCard = $('responseCard');
+    const responseEl   = $('response');
+    const copyBtn      = $('copy');
+    const compareGrid  = $('compareGrid');
+    const ttsBtn       = $('ttsBtn');
+    const ttsMessageEl = $('ttsMessage');
+
+    const keyPanel     = $('keyPanel');
+    const keyToggleBtn = $('keyToggleBtn');
+    const keyStatusDot = $('keyStatusDot');
+    const keyBtnLabel  = $('keyBtnLabel');
+    const apiKeyInput  = $('apiKeyInput');
+    const modelInput   = $('modelInput');
+    const showKeyBtn   = $('showKeyBtn');
+    const saveKeyBtn   = $('saveKeyBtn');
+
+    const theoreticalBtn          = $('theoreticalBtn');
+    const theoreticalBadge        = $('theoreticalBadge');
+    const theoreticalOverlay      = $('theoreticalOverlay');
+    const theoreticalBackBtn      = $('theoreticalBackBtn');
+    const theoreticalBody         = $('theoreticalBody');
+    const theoreticalSub          = $('theoreticalSub');
+    const theoreticalToolbar      = $('theoreticalToolbar');
+    const theoreticalRetryBtn     = $('theoreticalRetryBtn');
+    const theoreticalTtsBtn       = $('theoreticalTtsBtn');
+    const theoreticalTtsMessageEl = $('theoreticalTtsMessage');
+
+    const EMPTY_THEORETICAL_TEXT =
+      'Теоретических обзоров от ИИ пока нет, отправьте запрос чтобы увидеть наглядные примеры событий по мере вашего запроса здесь';
+
+    const examples = {
+      'goku-vegeta': {
+        left: 'Гоку',
+        right: 'Веджета',
+        prompt: 'Сравни их по силе, ходу событий и кто бы выиграл битву насмерть?'
+      },
+      'phones': {
+        left: 'Vivo X500 Pro Max',
+        right: 'Xiaomi 18 Pro Max',
+        prompt: 'Сравни смартфоны по характеристикам, обновлениям и цене. Что лучше выбрать в 2026 году?'
+      },
+      'cities': {
+        left: 'Лиссабон',
+        right: 'Тбилиси',
+        prompt: 'Сравни города для жизни: климат, цены, безопасность, удалённая работа.'
+      }
+    };
+
+    const OPENROUTER_CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';
+    const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models';
+
+    const CURATED_FREE_MODELS = [
+      'google/gemini-2.0-flash-exp:free',
+      'deepseek/deepseek-chat-v3-0324:free',
+      'qwen/qwen-2.5-72b-instruct:free',
+      'meta-llama/llama-3.3-70b-instruct:free',
+      'google/gemini-2.5-flash:free',
+      'mistralai/mistral-small-3.2-24b-instruct:free'
+    ];
+
+    let apiKey        = '';
+    let currentText   = '';
+    let isLoading     = false;
+    let dynamicFreeModels = null;
+
+    let theoreticalState = 'empty';
+    let theoreticalText  = '';
+    let hasUnreadTheoretical = false;
+    let theoreticalOverlayOpen = false;
+    let theoreticalAbortController = null;
+    let theoreticalGenerationId = 0;
+    let lastQuery = null;
+
+    /* ───────────── Хранилище ───────────── */
+
+    function ssGet(key) {
+      try { return sessionStorage.getItem(key); } catch { return null; }
+    }
+    function ssSet(key, val) {
+      try {
+        if (val === null || val === undefined) sessionStorage.removeItem(key);
+        else sessionStorage.setItem(key, String(val));
+      } catch {}
+    }
+    function storageGet(key) {
+      try { return localStorage.getItem(key); } catch { return null; }
+    }
+    function storageSet(key, val) {
+      try { localStorage.setItem(key, val); } catch {}
+    }
+
+    function saveFields() {
+      ssSet('cmp_left', leftEl.value);
+      ssSet('cmp_right', rightEl.value);
+      ssSet('cmp_prompt', promptEl.value);
+    }
+
+    function saveResponseState() {
+      ssSet('cmp_response_text', currentText || '');
+    }
+
+    function saveTheoreticalState() {
+      ssSet('cmp_theo_state', theoreticalState);
+      ssSet('cmp_theo_text', theoreticalText || '');
+      ssSet('cmp_theo_unread', hasUnreadTheoretical ? '1' : '0');
+    }
+
+    function saveLastQuery(q) {
+      try {
+        if (q) ssSet('cmp_last_query', JSON.stringify(q));
+        else ssSet('cmp_last_query', '');
+      } catch {}
+    }
+
+    function loadState() {
+      apiKey = storageGet('openrouter_api_key') || '';
+      apiKeyInput.value = apiKey;
+      modelInput.value = storageGet('openrouter_model') || '';
+      updateKeyUI();
+
+      leftEl.value   = ssGet('cmp_left') || '';
+      rightEl.value  = ssGet('cmp_right') || '';
+      promptEl.value = ssGet('cmp_prompt') || '';
+
+      const savedResp = ssGet('cmp_response_text') || '';
+      if (savedResp.trim()) {
+        currentText = savedResp;
+        responseCard.hidden = false;
+        renderMarkdown(currentText, false);
+      }
+
+      try {
+        const rawQ = ssGet('cmp_last_query');
+        lastQuery = rawQ ? JSON.parse(rawQ) : null;
+      } catch {
+        lastQuery = null;
+      }
+
+      theoreticalState = ssGet('cmp_theo_state') || 'empty';
+      theoreticalText  = ssGet('cmp_theo_text') || '';
+      hasUnreadTheoretical = ssGet('cmp_theo_unread') === '1';
+
+      if (theoreticalState === 'generating') {
+        theoreticalState = theoreticalText.trim() ? 'interrupted' : 'empty';
+      }
+
+      updateTheoreticalBadge();
+      updateTtsAvailability();
+      updateTheoreticalToolbar();
+    }
+
+    function updateKeyUI() {
+      const hasKey = !!apiKey.trim();
+      keyStatusDot.classList.toggle('ok', hasKey);
+      keyBtnLabel.textContent = hasKey ? 'Ключ задан' : 'Ключ API';
+    }
+
+    /* ───────────── Утилиты ───────────── */
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function renderMarkdownTo(el, text, showCaret = false) {
+      const safeText = text || '';
+      if (window.marked && window.DOMPurify) {
+        let html = marked.parse(safeText);
+        html = DOMPurify.sanitize(html);
+        if (showCaret) html += '<span class="caret"></span>';
+        el.innerHTML = html;
+      } else {
+        el.textContent = safeText;
+        if (showCaret) {
+          const caret = document.createElement('span');
+          caret.className = 'caret';
+          el.appendChild(caret);
+        }
+      }
+    }
+
+    function renderMarkdown(text, showCaret = false) {
+      renderMarkdownTo(responseEl, text, showCaret);
+    }
+
+    function setLoading(loading) {
+      isLoading = loading;
+      submitBtn.disabled = loading;
+      submitBtn.querySelector('.submit-spinner').hidden = !loading;
+      submitBtn.querySelector('.submit-label').textContent = loading ? 'Думаю…' : 'Сравнить';
+      updateTtsAvailability();
+    }
+
+    function buildPrompt(left, right, userPrompt) {
+      return `Ты — аналитический ассистент для сравнения двух объектов.
+
+Объект A: ${left}
+Объект B: ${right}
+
+Задача пользователя:
+${userPrompt}
+
+Требования к ответу:
+- Пиши на русском языке.
+- Структурируй ответ: заголовки, списки, при необходимости — таблица сравнения.
+- Сравнивай объекты по критериям из задачи.
+- Не выдумывай факты; если не уверен — прямо отметь это.
+- В конце — краткий вывод «Итог»: что выбрать и почему.
+- Формат ответа — Markdown.`;
+    }
+
+    function buildTheoreticalPrompt(left, right, userPrompt, mainAnswer) {
+      return `Ты — сценарный аналитик. Придумай ОДИН конкретный, законченный теоретический сценарий («что было бы, если...») на основе сравнения двух объектов.
+
+Объект A: ${left}
+Объект B: ${right}
+Запрос пользователя: ${userPrompt}
+
+Опора из основного сравнения:
+${String(mainAnswer || '').slice(0, 1200)}
+
+Строгие требования:
+- Пиши на русском языке, Markdown.
+- Событие должно напрямую следовать из запроса пользователя и реальных/заявленных характеристик объектов A и B.
+- Если это бой или противостояние — опиши конкретный ход схватки по этапам: кто начинает, какие способности/параметры применяются, где переломный момент, почему один в итоге побеждает.
+- Если это техника, сервис, город и т.п. — смоделируй конкретное практическое испытание/ситуацию с пошаговым развитием и итогом.
+- НЕ придумывай псевдонаучные «эксперименты близнецов», если это не вытекает прямо из объектов и запроса.
+- Не используй пустые заголовки без содержания: после каждого заголовка сразу идёт содержательный абзац.
+- Структура ответа:
+  ## Название события
+  **Ситуация:** ...
+  ### Ход событий
+  1. ...
+  2. ...
+  3. ...
+  ### Итог
+  Краткий вывод, кто/что и почему выигрывает или к чему приводит событие.
+- Объём: 180–260 слов. Обязательно закончи ответ полным предложением с точкой.`;
+    }
+
+    /* ───────────── TTS: движки и диагностика ───────────── */
+
+    function getCapacitorTTS() {
+      return window.Capacitor?.Plugins?.TextToSpeech || null;
+    }
+
+    function getBridgeTTS() {
+      if (window.AndroidTTS?.speak) return { api: window.AndroidTTS, name: 'AndroidTTS (JS bridge)' };
+      if (window.Android?.speak) return { api: window.Android, name: 'Android (JS bridge)' };
+      return null;
+    }
+
+    function getNativeTTS() {
+      const cap = getCapacitorTTS();
+      if (cap) return { type: 'capacitor', api: cap, name: 'Capacitor TextToSpeech' };
+
+      const bridge = getBridgeTTS();
+      if (bridge) return { type: 'bridge', api: bridge.api, name: bridge.name };
+
+      return null;
+    }
+
+    function getRussianVoices() {
+      if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return [];
+      try {
+        return (window.speechSynthesis.getVoices() || []).filter(
+          (v) => (v.lang || '').toLowerCase().startsWith('ru')
+        );
+      } catch {
+        return [];
+      }
+    }
+
+    function hasWebSpeech() {
+      return getRussianVoices().length > 0;
+    }
+
+    function detectEnvironment() {
+      const ua = navigator.userAgent || '';
+      const isAndroid = /Android/i.test(ua);
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+      const isAndroidWebView = isAndroid && (/; wv\)/i.test(ua) || !/Chrome\/\d+/i.test(ua));
+      const isIOSWebView = isIOS && !/Safari/i.test(ua);
+      const isCapacitor = !!window.Capacitor;
+      const isCordova = !!window.cordova;
+      return {
+        isAndroid,
+        isIOS,
+        isWebView: isAndroidWebView || isIOSWebView || isCapacitor || isCordova,
+        isCapacitor,
+        isCordova
+      };
+    }
+
+    function getTTSEngineDescription() {
+      const native = getNativeTTS();
+      if (native) return native.name;
+      if (hasWebSpeech()) return 'Web Speech API';
+      if (window.AudioContext || window.webkitAudioContext) return 'Web Audio TTS + HTML5 Audio fallback';
+      return 'HTML5 Audio TTS (online)';
+    }
+
+    window.ttsDiagnostics = function () {
+      const env = detectEnvironment();
+      const native = getNativeTTS();
+      const result = {
+        engine: getTTSEngineDescription(),
+        native: native ? native.name : null,
+        webSpeech: !!window.speechSynthesis,
+        russianVoices: getRussianVoices().length,
+        audioContext: !!(window.AudioContext || window.webkitAudioContext),
+        env
+      };
+      console.log('=== TTS Diagnostics ===', result);
+      return result;
+    };
+
+    window.ttsTest = function () {
+      const text = 'Проверка озвучки Compare Lab. Если вы это слышите, синтез речи работает.';
+      console.log('TTS test start. Engine:', getTTSEngineDescription());
+      toggleTTSFor(ttsBtn, ttsMessageEl, text);
+    };
+
+    /* ───────────── TTS: утилиты текста ───────────── */
+
+    function stripMarkdownForSpeech(md) {
+      if (!md) return '';
+      let text = md;
+      text = text.replace(/```[\s\S]*?```/g, ' ');
+      text = text.replace(/`([^`]+)`/g, '$1');
+      text = text.replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1');
+      text = text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+      text = text.replace(/^\s*\|?[\s:-]+\|[\s|:-]*$/gm, ' ');
+      text = text.replace(/\|/g, ', ');
+      text = text.replace(/^\s{0,3}#{1,6}\s+/gm, '');
+      text = text.replace(/^\s*>\s?/gm, '');
+      text = text.replace(/^\s*[-*+]\s+/gm, '');
+      text = text.replace(/^\s*\d+[.)]\s+/gm, '');
+      text = text.replace(/[*_~]{1,3}/g, '');
+      text = text.replace(/---+/g, ' ');
+      text = text.replace(/[ \t]+/g, ' ');
+      text = text.replace(/\n{2,}/g, '. ');
+      text = text.replace(/\n/g, ' ');
+      text = text.replace(/\s+\./g, '.');
+      return text.trim();
+    }
+
+    function splitIntoChunks(text, maxLen = 400) {
+      if (!text) return [];
+      const sentences = text
+        .split(/(?<=[.!?…])\s+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const chunks = [];
+      let current = '';
+
+      const pushLong = (s) => {
+        let part = '';
+        for (const word of s.split(/\s+/)) {
+          if ((part + ' ' + word).trim().length > maxLen) {
+            if (part) chunks.push(part);
+            part = word;
+          } else {
+            part = (part + ' ' + word).trim();
+          }
+        }
+        if (part) chunks.push(part);
+      };
+
+      for (const s of sentences) {
+        if ((current + ' ' + s).trim().length <= maxLen) {
+          current = (current + ' ' + s).trim();
+        } else {
+          if (current) chunks.push(current);
+          if (s.length > maxLen) {
+            pushLong(s);
+            current = '';
+          } else {
+            current = s;
+          }
+        }
+      }
+      if (current) chunks.push(current);
+      return chunks;
+    }
+
+    /* ───────────── TTS: состояние ───────────── */
+
+    const STREAM_VOICES = ['Tatyana', 'Maxim'];
+
+    let ttsSpeaking = false;
+    let ttsMode = null; // 'native' | 'webspeech' | 'webaudio' | 'audio'
+    let ttsQueue = [];
+    let ttsIndex = 0;
+    let activeTtsBtn = null;
+    let activeTtsMessageEl = null;
+    let ttsRunId = 0;
+    let audioProviderIndex = 0;
+    let nativeSpeakTimer = null;
+
+    let sharedAudioCtx = null;
+    let currentAudioSource = null;
+
+    const ttsAudio = new Audio();
+    ttsAudio.preload = 'auto';
+    ttsAudio.playsInline = true;
+    ttsAudio.setAttribute('playsinline', '');
+    ttsAudio.style.position = 'absolute';
+    ttsAudio.style.left = '-9999px';
+    ttsAudio.style.width = '1px';
+    ttsAudio.style.height = '1px';
+
+    function attachAudioElement() {
+      if (!document.body.contains(ttsAudio)) {
+        document.body.appendChild(ttsAudio);
+      }
+    }
+    if (document.body) attachAudioElement();
+    else document.addEventListener('DOMContentLoaded', attachAudioElement);
+
+    function getAudioContext() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!sharedAudioCtx) sharedAudioCtx = new Ctx();
+      return sharedAudioCtx;
+    }
+
+    /* ───────────── TTS: UI сообщений ───────────── */
+
+    function showTtsMessage(text, buttonLabel = '', onButtonClick = null) {
+      if (!activeTtsMessageEl) return;
+      activeTtsMessageEl.innerHTML = '';
+      activeTtsMessageEl.hidden = !text && !buttonLabel;
+
+      if (text) {
+        const span = document.createElement('span');
+        span.textContent = text;
+        activeTtsMessageEl.appendChild(span);
+      }
+
+      if (buttonLabel && onButtonClick) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tts-retry-btn';
+        btn.textContent = buttonLabel;
+        btn.addEventListener('click', onButtonClick, { once: true });
+        activeTtsMessageEl.appendChild(btn);
+      }
+    }
+
+    function clearTtsMessage(el = null) {
+      const target = el || activeTtsMessageEl;
+      if (target) {
+        target.innerHTML = '';
+        target.hidden = true;
+      }
+    }
+
+    function clearAllTtsMessages() {
+      for (const el of [ttsMessageEl, theoreticalTtsMessageEl]) {
+        if (el) {
+          el.innerHTML = '';
+          el.hidden = true;
+        }
+      }
+    }
+
+    function setButtonSpeaking(btn, speaking) {
+      if (!btn) return;
+      btn.classList.toggle('speaking', speaking);
+      btn.title = speaking ? 'Остановить озвучку' : 'Озвучить текст';
+      btn.setAttribute('aria-label', speaking ? 'Остановить озвучку' : 'Озвучить текст');
+    }
+
+    function setTtsUI(speaking) {
+      ttsSpeaking = speaking;
+      if (activeTtsBtn) {
+        setButtonSpeaking(activeTtsBtn, speaking);
+      } else {
+        setButtonSpeaking(ttsBtn, false);
+        setButtonSpeaking(theoreticalTtsBtn, false);
+      }
+    }
+
+    /* ───────────── TTS: остановка ───────────── */
+
+    function stopTTS() {
+      ttsRunId += 1;
+      ttsQueue = [];
+      ttsIndex = 0;
+      ttsMode = null;
+      audioProviderIndex = 0;
+      ttsSpeaking = false;
+
+      if (nativeSpeakTimer) {
+        clearTimeout(nativeSpeakTimer);
+        nativeSpeakTimer = null;
+      }
+
+      if (window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+
+      if (currentAudioSource) {
+        try {
+          currentAudioSource.onended = null;
+          currentAudioSource.stop();
+          currentAudioSource.disconnect();
+        } catch {}
+        currentAudioSource = null;
+      }
+
+      try {
+        ttsAudio.pause();
+        ttsAudio.onended = null;
+        ttsAudio.onerror = null;
+        ttsAudio.removeAttribute('src');
+        ttsAudio.load();
+      } catch {}
+
+      const native = getNativeTTS();
+      if (native?.api?.stop) {
+        try {
+          const res = native.api.stop();
+          if (res && typeof res.catch === 'function') res.catch(() => {});
+        } catch {}
+      }
+
+      setButtonSpeaking(ttsBtn, false);
+      setButtonSpeaking(theoreticalTtsBtn, false);
+      activeTtsBtn = null;
+      activeTtsMessageEl = null;
+    }
+
+    /* ───────────── TTS: движок 1 — нативный ───────────── */
+
+    async function speakWithNative(native, chunks, runId, onFail) {
+      ttsMode = 'native';
+      setTtsUI(true);
+      clearTtsMessage();
+
+      const fullText = chunks.join(' ');
+
+      try {
+        if (native.type === 'capacitor') {
+          await native.api.speak({
+            text: fullText,
+            lang: 'ru-RU',
+            rate: 1.0,
+            pitch: 1.0,
+            volume: 1.0
+          });
+          if (runId === ttsRunId) setTtsUI(false);
+        } else {
+          native.api.speak(fullText);
+          const estimatedMs = Math.min(180000, Math.max(3000, fullText.length * 65));
+          nativeSpeakTimer = setTimeout(() => {
+            if (runId === ttsRunId) {
+              setTtsUI(false);
+              nativeSpeakTimer = null;
+            }
+          }, estimatedMs);
+        }
+      } catch (err) {
+        if (runId !== ttsRunId) return;
+        console.warn('Native TTS error:', err);
+        if (onFail) onFail();
+      }
+    }
+
+    /* ───────────── TTS: движок 2 — Web Speech ───────────── */
+
+    function speakWithWebSpeech(chunks, runId) {
+      if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return false;
+
+      const ruVoices = getRussianVoices();
+      if (!ruVoices.length) return false;
+
+      ttsMode = 'webspeech';
+      ttsQueue = chunks;
+      ttsIndex = 0;
+      setTtsUI(true);
+      clearTtsMessage();
+
+      const speakNext = () => {
+        if (runId !== ttsRunId || !ttsSpeaking || ttsMode !== 'webspeech') return;
+        if (ttsIndex >= ttsQueue.length) {
+          setTtsUI(false);
+          return;
+        }
+
+        const utter = new SpeechSynthesisUtterance(ttsQueue[ttsIndex]);
+        utter.lang = 'ru-RU';
+        utter.rate = 1.02;
+        utter.pitch = 1;
+        utter.voice = ruVoices[0];
+
+        let started = false;
+        const watchdog = setTimeout(() => {
+          if (!started && runId === ttsRunId && ttsSpeaking && ttsMode === 'webspeech') {
+            try { window.speechSynthesis.cancel(); } catch {}
+            startWebAudioOrAudio(chunks, ttsIndex, runId);
+          }
+        }, 1000);
+
+        utter.onstart = () => {
+          started = true;
+          clearTimeout(watchdog);
+        };
+
+        utter.onend = () => {
+          clearTimeout(watchdog);
+          if (runId !== ttsRunId || !ttsSpeaking || ttsMode !== 'webspeech') return;
+          ttsIndex += 1;
+          speakNext();
+        };
+
+        utter.onerror = () => {
+          clearTimeout(watchdog);
+          if (runId !== ttsRunId || !ttsSpeaking || ttsMode !== 'webspeech') return;
+          ttsIndex += 1;
+          speakNext();
+        };
+
+        try {
+          window.speechSynthesis.speak(utter);
+        } catch {
+          clearTimeout(watchdog);
+          startWebAudioOrAudio(chunks, ttsIndex, runId);
+        }
+      };
+
+      speakNext();
+      return true;
+    }
+
+    /* ───────────── TTS: движок 3 — Web Audio + StreamElements ───────────── */
+
+    function buildStreamElementsUrl(text, voiceIndex = 0) {
+      const voice = STREAM_VOICES[voiceIndex % STREAM_VOICES.length];
+      return `https://api.streamelements.com/kappa/v2/speech?voice=${encodeURIComponent(voice)}&text=${encodeURIComponent(text)}`;
+    }
+
+    function buildGoogleTtsUrl(text) {
+      return `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ru&q=${encodeURIComponent(text)}`;
+    }
+
+    function playAudioBuffer(ctx, buffer, runId) {
+      return new Promise((resolve) => {
+        if (runId !== ttsRunId || !ttsSpeaking) {
+          resolve(false);
+          return;
+        }
+
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(ctx.destination);
+        currentAudioSource = source;
+
+        source.onended = () => {
+          if (currentAudioSource === source) currentAudioSource = null;
+          resolve(true);
+        };
+
+        try {
+          source.start(0);
+        } catch {
+          currentAudioSource = null;
+          resolve(false);
+        }
+      });
+    }
+
+    async function speakWithWebAudio(chunks, startIndex, runId) {
+      const ctx = getAudioContext();
+      if (!ctx) return false;
+
+      try {
+        if (ctx.state === 'suspended') {
+          await ctx.resume();
+        }
+      } catch {}
+
+      if (ctx.state !== 'running') {
+        // Не удалось активировать AudioContext — уходим на <audio>
+        return false;
+      }
+
+      ttsMode = 'webaudio';
+      ttsQueue = chunks;
+      ttsIndex = startIndex;
+      setTtsUI(true);
+      clearTtsMessage();
+
+      let playedAny = false;
+
+      for (let i = startIndex; i < chunks.length; i++) {
+        if (runId !== ttsRunId || !ttsSpeaking || ttsMode !== 'webaudio') return playedAny;
+        ttsIndex = i;
+
+        let audioBuffer = null;
+        let lastErr = null;
+
+        for (let v = 0; v < STREAM_VOICES.length; v++) {
+          if (runId !== ttsRunId || !ttsSpeaking) return playedAny;
+
+          const url = buildStreamElementsUrl(chunks[i], v);
+          try {
+            const res = await fetch(url, { mode: 'cors' });
+            if (!res.ok) {
+              lastErr = new Error(`HTTP ${res.status}`);
+              continue;
+            }
+            const arr = await res.arrayBuffer();
+            if (!arr || arr.byteLength < 100) {
+              lastErr = new Error('Empty audio');
+              continue;
+            }
+            audioBuffer = await new Promise((resolve, reject) => {
+              ctx.decodeAudioData(arr.slice(0), resolve, reject);
+            });
+            if (audioBuffer) break;
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+
+        if (!audioBuffer) {
+          console.warn('WebAudio chunk failed:', chunks[i].slice(0, 60), lastErr);
+          if (!playedAny) return false; // полностью падаем в <audio>
+          break;
+        }
+
+        playedAny = true;
+        const ok = await playAudioBuffer(ctx, audioBuffer, runId);
+        if (!ok) break;
+      }
+
+      if (runId === ttsRunId) {
+        setTtsUI(false);
+      }
+      return playedAny;
+    }
+
+    /* ───────────── TTS: движок 4 — HTML5 Audio fallback ───────────── */
+
+    function startWebAudioOrAudio(chunks, startIndex = 0, runId = ttsRunId) {
+      if (!chunks.length) return;
+      speakWithWebAudio(chunks, startIndex, runId).then((ok) => {
+        if (ok) return;
+        if (runId !== ttsRunId) return;
+        startAudioTTS(chunks, startIndex, runId);
+      }).catch(() => {
+        if (runId !== ttsRunId) return;
+        startAudioTTS(chunks, startIndex, runId);
+      });
+    }
+
+    function startAudioTTS(chunks, startIndex = 0, runId = ttsRunId) {
+      if (!chunks.length) return;
+      ttsMode = 'audio';
+      ttsQueue = chunks;
+      ttsIndex = startIndex;
+      audioProviderIndex = 0;
+      setTtsUI(true);
+      clearTtsMessage();
+      playAudioChunk(runId, true);
+    }
+
+    function buildFallbackAudioUrl(chunk, providerIndex) {
+      if (providerIndex < STREAM_VOICES.length) {
+        return buildStreamElementsUrl(chunk, providerIndex);
+      }
+      // Google Translate TTS только для коротких чанков (лимит ~200 символов)
+      if (chunk.length <= 190) {
+        return buildGoogleTtsUrl(chunk);
+      }
+      return null;
+    }
+
+    function playAudioChunk(runId, isFirstCall = false) {
+      if (runId !== ttsRunId || !ttsSpeaking || ttsMode !== 'audio') return;
+      if (ttsIndex >= ttsQueue.length) {
+        setTtsUI(false);
+        return;
+      }
+
+      const chunk = ttsQueue[ttsIndex];
+      let url = null;
+
+      while (audioProviderIndex <= STREAM_VOICES.length) {
+        url = buildFallbackAudioUrl(chunk, audioProviderIndex);
+        if (url) break;
+        audioProviderIndex += 1;
+      }
+
+      if (!url) {
+        // Все провайдеры для этого чанка недоступны — пропускаем
+        audioProviderIndex = 0;
+        ttsIndex += 1;
+        playAudioChunk(runId, false);
+        return;
+      }
+
+      ttsAudio.onended = () => {
+        if (runId !== ttsRunId || !ttsSpeaking || ttsMode !== 'audio') return;
+        ttsIndex += 1;
+        audioProviderIndex = 0;
+        playAudioChunk(runId, false);
+      };
+
+      ttsAudio.onerror = () => {
+        if (runId !== ttsRunId || !ttsSpeaking || ttsMode !== 'audio') return;
+
+        audioProviderIndex += 1;
+        const nextUrl = buildFallbackAudioUrl(chunk, audioProviderIndex);
+
+        if (nextUrl) {
+          // Пробуем следующего провайдера для этого же чанка
+          ttsAudio.src = nextUrl;
+          attemptPlayAudio(runId, true);
+          return;
+        }
+
+        // Для этого чанка все провайдеры не сработали — пропускаем
+        audioProviderIndex = 0;
+        ttsIndex += 1;
+        if (ttsIndex === 1) {
+          showTtsMessage('Не удалось загрузить аудио-TTS. Проверьте интернет.');
+        }
+        playAudioChunk(runId, false);
+      };
+
+      try {
+        ttsAudio.src = url;
+        attemptPlayAudio(runId, isFirstCall);
+      } catch (err) {
+        console.warn('Audio TTS exception:', err);
+        showTtsMessage('Не удалось запустить аудио-TTS.');
+        setTtsUI(false);
+      }
+    }
+
+    function attemptPlayAudio(runId, isFirstCall) {
+      const p = ttsAudio.play();
+      if (!p || typeof p.catch !== 'function') return;
+
+      p.catch((err) => {
+        if (runId !== ttsRunId) return;
+        console.warn('Audio play error:', err);
+
+        if (err?.name === 'NotAllowedError') {
+          // WebView заблокировал воспроизведение без жеста
+          showTtsMessage(
+            'WebView заблокировал автозапуск звука.',
+            '▶ Воспроизвести',
+            () => {
+              clearTtsMessage();
+              if (runId !== ttsRunId) return;
+              attemptPlayAudio(runId, false);
+            }
+          );
+        } else {
+          // Возможно, формат/сеть — переходим к обработчику ошибки
+          if (ttsAudio.onerror) ttsAudio.onerror();
+        }
+      });
+    }
+
+    /* ───────────── TTS: универсальная точка входа ───────────── */
+
+    function toggleTTSFor(btn, messageEl, sourceText) {
+      clearAllTtsMessages();
+
+      // Повторный клик по активной кнопке — стоп
+      if (ttsSpeaking && activeTtsBtn === btn) {
+        stopTTS();
+        return;
+      }
+
+      if (ttsSpeaking) {
+        stopTTS();
+      }
+
+      const clean = stripMarkdownForSpeech(sourceText);
+      if (!clean) return;
+
+      const chunks = splitIntoChunks(clean, 400);
+      if (!chunks.length) return;
+
+      activeTtsBtn = btn;
+      activeTtsMessageEl = messageEl;
+      clearTtsMessage(messageEl);
+
+      // Важно: активируем AudioContext синхронно внутри пользовательского клика!
+      const ctx = getAudioContext();
+      if (ctx && ctx.state === 'suspended') {
+        try { ctx.resume(); } catch {}
+      }
+
+      const runId = ++ttsRunId;
+
+      // 1) Нативный TTS (APK / Capacitor / JS-мост)
+      const native = getNativeTTS();
+      if (native) {
+        speakWithNative(native, chunks, runId, () => {
+          if (runId !== ttsRunId) return;
+          startWebAudioOrAudio(chunks, 0, runId);
+        });
+        return;
+      }
+
+      // 2) Web Speech API (если реально есть русские голоса)
+      if (hasWebSpeech()) {
+        const started = speakWithWebSpeech(chunks, runId);
+        if (started) return;
+      }
+
+      // 3) Web Audio API + StreamElements, затем HTML5 Audio fallback
+      // Для короткого текста объединяем в один чанк, чтобы уменьшить число запросов
+      const finalChunks = clean.length <= 480 ? [clean] : chunks;
+      startWebAudioOrAudio(finalChunks, 0, runId);
+    }
+
+    function updateTtsAvailability() {
+      const hasMain = !!currentText.trim();
+      ttsBtn.disabled = !hasMain || isLoading;
+
+      const hasTheory = theoreticalState === 'ready' && !!theoreticalText.trim();
+      theoreticalTtsBtn.disabled = !hasTheory;
+    }
+
+    /* ───────────── Печатная машинка ───────────── */
+
+    function createTypewriter(targetRender) {
+      let pending = '';
+      let typed = '';
+      let timer = null;
+      let streamFinished = false;
+      let resolveDone = null;
+      let finalText = '';
+
+      function tick() {
+        if (!pending.length) {
+          if (streamFinished) {
+            stop();
+            if (resolveDone) {
+              const r = resolveDone;
+              resolveDone = null;
+              r(finalText);
+            }
+          } else {
+            clearInterval(timer);
+            timer = null;
+          }
+          return;
+        }
+
+        let take = 1;
+        if (pending.length > 500)       take = 14;
+        else if (pending.length > 250)  take = 8;
+        else if (pending.length > 100)  take = 4;
+        else if (pending.length > 30)   take = 2;
+
+        const chunk = pending.slice(0, take);
+        pending = pending.slice(take);
+        typed += chunk;
+
+        targetRender(typed, true);
+      }
+
+      function ensureTimer() {
+        if (timer) return;
+        timer = setInterval(tick, 22);
+      }
+
+      function stop() {
+        if (timer) { clearInterval(timer); timer = null; }
+      }
+
+      return {
+        reset() {
+          stop();
+          pending = '';
+          typed = '';
+          finalText = '';
+          streamFinished = false;
+          resolveDone = null;
+        },
+        push(delta) {
+          if (!delta) return;
+          pending += delta;
+          ensureTimer();
+        },
+        finish() {
+          streamFinished = true;
+          if (!pending.length) {
+            stop();
+            finalText = typed;
+            if (resolveDone) {
+              const r = resolveDone;
+              resolveDone = null;
+              r(finalText);
+            }
+          } else {
+            ensureTimer();
+          }
+        },
+        donePromise() {
+          return new Promise((resolve) => {
+            if (streamFinished && !pending.length) resolve(finalText);
+            else resolveDone = resolve;
+          });
+        },
+        getTyped() { return typed; }
+      };
+    }
+
+    /* ───────────── OpenRouter API ───────────── */
+
+    function getBaseCandidateModels() {
+      const custom = modelInput.value.trim();
+      const list = [];
+      if (custom) list.push(custom);
+      for (const m of CURATED_FREE_MODELS) {
+        if (!list.includes(m)) list.push(m);
+      }
+      return list;
+    }
+
+    async function fetchDynamicFreeModels() {
+      if (dynamicFreeModels) return dynamicFreeModels;
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6000);
+
+      try {
+        const res = await fetch(OPENROUTER_MODELS_URL, { signal: controller.signal });
+        if (!res.ok) {
+          dynamicFreeModels = [];
+          return dynamicFreeModels;
+        }
+        const data = await res.json();
+        const list = (data?.data || [])
+          .filter((m) => typeof m?.id === 'string' && m.id.endsWith(':free'))
+          .filter((m) => {
+            const mod = (m?.architecture?.modality || '').toLowerCase();
+            if (mod && !mod.includes('text')) return false;
+            return true;
+          })
+          .map((m) => m.id);
+
+        const score = (id) => {
+          let s = 0;
+          if (/google\/gemini/i.test(id)) s += 500;
+          if (/deepseek/i.test(id)) s += 450;
+          if (/qwen/i.test(id)) s += 400;
+          if (/meta-llama\/llama-3\.3/i.test(id)) s += 380;
+          if (/llama/i.test(id)) s += 300;
+          if (/mistral/i.test(id)) s += 250;
+          if (/gemma/i.test(id)) s += 220;
+          return s;
+        };
+
+        list.sort((a, b) => score(b) - score(a));
+        dynamicFreeModels = [...new Set(list)].slice(0, 8);
+        return dynamicFreeModels;
+      } catch {
+        dynamicFreeModels = [];
+        return dynamicFreeModels;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function extractOpenRouterInfo(json) {
+      const choice = json?.choices?.[0];
+      const part = choice?.delta || choice?.message || {};
+      let text = '';
+      if (typeof part.content === 'string') {
+        text = part.content;
+      } else if (Array.isArray(part.content)) {
+        text = part.content
+          .map((c) => (typeof c === 'string' ? c : c?.text || ''))
+          .join('');
+      }
+      return {
+        text,
+        finishReason: choice?.finish_reason || null
+      };
+    }
+
+    async function parseApiError(res) {
+      let msg = `HTTP ${res.status}`;
+      let code = res.status;
+      try {
+        const data = await res.json();
+        if (data?.error?.message) msg = data.error.message;
+        else if (typeof data?.error === 'string') msg = data.error;
+        if (data?.error?.code) code = data.error.code;
+      } catch {
+        try { msg = (await res.text()) || msg; } catch {}
+      }
+
+      const err = new Error(msg);
+      err.status = res.status;
+      err.code = code;
+
+      const lower = String(msg).toLowerCase();
+      if (res.status === 429) {
+        if (/per-day|free-models-per-day|daily|add 10 credits/i.test(lower)) {
+          err.isAccountLimit = true;
+        } else if (/per-min|per minute/i.test(lower)) {
+          err.isPerMinute = true;
+        } else {
+          err.isProviderRateLimit = true;
+        }
+      }
+      if (res.status === 402) err.isCreditError = true;
+      if (res.status === 401) err.isAuthError = true;
+
+      return err;
+    }
+
+    function makeRequestBody(fullPrompt, model, stream, maxTokens) {
+      const body = {
+        model,
+        messages: [{ role: 'user', content: fullPrompt }],
+        temperature: 0.7,
+        stream: !!stream
+      };
+      if (maxTokens) body.max_tokens = maxTokens;
+      return JSON.stringify(body);
+    }
+
+    async function callOpenRouter(model, fullPrompt, stream, onDelta, opts = {}) {
+      const {
+        maxTokens = 2048,
+        idleTimeoutMs = 25000,
+        totalTimeoutMs = 60000,
+        signal = null
+      } = opts;
+
+      const controller = new AbortController();
+      let timedOut = false;
+      let idleTimer = null;
+
+      const resetIdleTimer = () => {
+        if (idleTimer) clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, idleTimeoutMs);
+      };
+
+      const totalTimer = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, totalTimeoutMs);
+
+      const onExternalAbort = () => controller.abort();
+      if (signal) {
+        if (signal.aborted) controller.abort();
+        else signal.addEventListener('abort', onExternalAbort, { once: true });
+      }
+
+      try {
+        resetIdleTimer();
+
+        const referer = (location.origin && location.origin !== 'null')
+          ? location.origin
+          : 'https://compare-lab.app';
+
+        const res = await fetch(OPENROUTER_CHAT_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey.trim()}`,
+            'HTTP-Referer': referer,
+            'X-Title': 'Compare Lab'
+          },
+          body: makeRequestBody(fullPrompt, model, stream, maxTokens),
+          signal: controller.signal
+        });
+
+        if (!res.ok) throw await parseApiError(res);
+        resetIdleTimer();
+
+        if (!stream) {
+          const data = await res.json();
+          if (data?.error) {
+            const e = new Error(data.error.message || 'Ошибка провайдера');
+            e.status = data.error.code || 502;
+            throw e;
+          }
+          const info = extractOpenRouterInfo(data);
+          if (!info.text.trim()) throw new Error('Пустой ответ модели');
+          onDelta(info.text);
+          return { text: info.text, finishReason: info.finishReason, model };
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let sseBuffer = '';
+        let acc = '';
+        let finishReason = null;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          resetIdleTimer();
+          sseBuffer += decoder.decode(value, { stream: true });
+
+          const lines = sseBuffer.split('\n');
+          sseBuffer = lines.pop() || '';
+
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line || line.startsWith(':')) continue;
+            if (!line.startsWith('data:')) continue;
+            const payload = line.slice(5).trim();
+            if (!payload || payload === '[DONE]') continue;
+
+            try {
+              const json = JSON.parse(payload);
+              if (json?.error) {
+                const e = new Error(json.error.message || 'Ошибка провайдера');
+                e.status = json.error.code || 502;
+                throw e;
+              }
+              const info = extractOpenRouterInfo(json);
+              if (info.finishReason) finishReason = info.finishReason;
+              if (info.text) {
+                acc += info.text;
+                onDelta(info.text);
+              }
+            } catch (parseOrProviderErr) {
+              if (parseOrProviderErr?.status) throw parseOrProviderErr;
+            }
+          }
+        }
+
+        if (!acc.trim()) throw new Error('Пустой потоковый ответ');
+        return { text: acc, finishReason, model };
+      } catch (err) {
+        if (signal?.aborted) {
+          const e = new Error('Отменено');
+          e.name = 'AbortError';
+          throw e;
+        }
+        if (timedOut) {
+          const e = new Error('Сервер слишком долго не отвечает');
+          e.isTimeout = true;
+          throw e;
+        }
+        throw err;
+      } finally {
+        if (idleTimer) clearTimeout(idleTimer);
+        clearTimeout(totalTimer);
+        if (signal) signal.removeEventListener('abort', onExternalAbort);
+      }
+    }
+
+    function isFatalOpenRouterError(err) {
+      if (!err) return false;
+      if (err.isAuthError || err.isCreditError) return true;
+      if (err.isAccountLimit || err.isPerMinute) return true;
+      if ([401, 402, 403].includes(err.status)) return true;
+      return false;
+    }
+
+    function isModelLevelError(err) {
+      if (!err) return false;
+      if (err.isProviderRateLimit) return true;
+      if ([404, 400, 502, 503, 504].includes(err.status)) return true;
+      const msg = String(err.message || '').toLowerCase();
+      return /model|provider|no endpoints|not found|unavailable|overloaded/i.test(msg);
+    }
+
+    async function askOpenRouter(fullPrompt, onDelta, onReset, opts = {}) {
+      const {
+        maxTokens = 2048,
+        idleTimeoutMs = 25000,
+        totalTimeoutMs = 60000,
+        signal = null,
+        maxModels = 4
+      } = opts;
+
+      const queue = getBaseCandidateModels();
+      const tried = new Set();
+      let attempts = 0;
+      let dynamicTried = false;
+      let lastErr = null;
+
+      while (queue.length && attempts < maxModels) {
+        if (signal?.aborted) {
+          const e = new Error('Отменено');
+          e.name = 'AbortError';
+          throw e;
+        }
+
+        const model = queue.shift();
+        if (!model || tried.has(model)) continue;
+        tried.add(model);
+        attempts += 1;
+
+        try {
+          return await callOpenRouter(model, fullPrompt, true, onDelta, {
+            maxTokens, idleTimeoutMs, totalTimeoutMs, signal
+          });
+        } catch (err) {
+          if (signal?.aborted || err.name === 'AbortError') throw err;
+          lastErr = err;
+
+          if (isFatalOpenRouterError(err)) throw err;
+          if (err.isTimeout) throw err;
+          if (!isModelLevelError(err)) throw err;
+        }
+
+        try {
+          if (onReset) onReset();
+          return await callOpenRouter(model, fullPrompt, false, onDelta, {
+            maxTokens,
+            idleTimeoutMs: Math.min(idleTimeoutMs, 20000),
+            totalTimeoutMs: Math.min(totalTimeoutMs, 35000),
+            signal
+          });
+        } catch (err) {
+          if (signal?.aborted || err.name === 'AbortError') throw err;
+          lastErr = err;
+
+          if (isFatalOpenRouterError(err)) throw err;
+          if (err.isTimeout) throw err;
+        }
+
+        if (!queue.length && !dynamicTried && attempts < maxModels) {
+          dynamicTried = true;
+          const dyn = await fetchDynamicFreeModels();
+          for (const m of dyn) {
+            if (!tried.has(m)) queue.push(m);
+          }
+        }
+      }
+
+      throw lastErr || new Error('Не удалось получить ответ ни от одной модели OpenRouter');
+    }
+
+    /* ───────────── Теоретические события ───────────── */
+
+    function updateTheoreticalBadge() {
+      theoreticalBadge.hidden = !hasUnreadTheoretical;
+    }
+
+    function updateTheoreticalToolbar() {
+      const hasQuery = !!lastQuery;
+      const canRegenerate = hasQuery && theoreticalState !== 'generating';
+      theoreticalToolbar.hidden = !canRegenerate;
+
+      if (theoreticalState === 'ready') {
+        theoreticalRetryBtn.textContent = 'Перегенерировать событие';
+      } else if (theoreticalState === 'error' || theoreticalState === 'interrupted') {
+        theoreticalRetryBtn.textContent = 'Сгенерировать заново';
+      } else {
+        theoreticalRetryBtn.textContent = 'Сгенерировать событие';
+      }
+    }
+
+    function isTextLikelyComplete(text) {
+      const t = String(text || '').trim();
+      if (t.length < 60) return false;
+      return /[.!?…»"')\]]$/.test(t);
+    }
+
+    function renderTheoreticalOverlay() {
+      updateTheoreticalToolbar();
+      updateTtsAvailability();
+
+      if (theoreticalState === 'empty') {
+        theoreticalSub.textContent = '';
+        if (lastQuery) {
+          theoreticalBody.innerHTML =
+            '<div class="theoretical-empty">Теоретическое событие для последнего запроса ещё не сгенерировано. Нажмите кнопку выше.</div>';
+        } else {
+          theoreticalBody.innerHTML = `<div class="theoretical-empty">${escapeHtml(EMPTY_THEORETICAL_TEXT)}</div>`;
+        }
+        return;
+      }
+
+      if (theoreticalState === 'generating') {
+        theoreticalSub.textContent = 'ИИ моделирует событие…';
+        if (theoreticalText) {
+          renderMarkdownTo(theoreticalBody, theoreticalText, true);
+        } else {
+          theoreticalBody.innerHTML = '<p class="placeholder">ИИ придумывает теоретическое событие…</p>';
+        }
+        return;
+      }
+
+      if (theoreticalState === 'interrupted') {
+        theoreticalSub.textContent = 'Генерация была прервана';
+        theoreticalBody.innerHTML =
+          '<p class="error">Генерация прервалась и не была завершена.</p>' +
+          '<p class="placeholder">Нажмите «Сгенерировать заново», чтобы получить полный сценарий.</p>';
+        return;
+      }
+
+      if (theoreticalState === 'error') {
+        theoreticalSub.textContent = 'Ошибка генерации';
+        theoreticalBody.innerHTML = `<p class="error">${escapeHtml(theoreticalText || 'Не удалось сгенерировать событие')}</p>`;
+        return;
+      }
+
+      if (theoreticalState === 'ready') {
+        theoreticalSub.textContent = 'Теоретический обзор готов';
+        renderMarkdownTo(theoreticalBody, theoreticalText, false);
+      }
+    }
+
+    function openTheoreticalOverlay() {
+      theoreticalOverlayOpen = true;
+      theoreticalOverlay.hidden = false;
+      document.body.style.overflow = 'hidden';
+
+      hasUnreadTheoretical = false;
+      saveTheoreticalState();
+      updateTheoreticalBadge();
+      renderTheoreticalOverlay();
+    }
+
+    function closeTheoreticalOverlay() {
+      theoreticalOverlayOpen = false;
+      theoreticalOverlay.hidden = true;
+      document.body.style.overflow = '';
+
+      if (activeTtsBtn === theoreticalTtsBtn) {
+        stopTTS();
+      }
+    }
+
+    function abortTheoretical() {
+      theoreticalGenerationId += 1;
+      if (theoreticalAbortController) {
+        try { theoreticalAbortController.abort(); } catch {}
+        theoreticalAbortController = null;
+      }
+    }
+
+    async function generateTheoreticalEvents(left, right, userPrompt, mainAnswer) {
+      abortTheoretical();
+
+      if (activeTtsBtn === theoreticalTtsBtn) {
+        stopTTS();
+      }
+
+      const genId = theoreticalGenerationId;
+      theoreticalAbortController = new AbortController();
+
+      theoreticalState = 'generating';
+      theoreticalText = '';
+      hasUnreadTheoretical = false;
+      saveTheoreticalState();
+      updateTheoreticalBadge();
+      updateTtsAvailability();
+
+      if (theoreticalOverlayOpen) renderTheoreticalOverlay();
+
+      if (!apiKey.trim()) {
+        theoreticalState = 'error';
+        theoreticalText = 'Нет API-ключа OpenRouter. Сохраните ключ и попробуйте снова.';
+        theoreticalAbortController = null;
+        saveTheoreticalState();
+        if (!theoreticalOverlayOpen) hasUnreadTheoretical = true;
+        updateTheoreticalBadge();
+        updateTtsAvailability();
+        if (theoreticalOverlayOpen) renderTheoreticalOverlay();
+        return;
+      }
+
+      const prompt = buildTheoreticalPrompt(left, right, userPrompt, mainAnswer || '');
+
+      let lastRender = 0;
+      let lastSave = 0;
+
+      try {
+        const res = await askOpenRouter(
+          prompt,
+          (delta) => {
+            if (genId !== theoreticalGenerationId) return;
+            theoreticalText += delta;
+
+            const now = performance.now();
+            if (now - lastRender > 110) {
+              lastRender = now;
+              if (theoreticalOverlayOpen) renderTheoreticalOverlay();
+            }
+            if (now - lastSave > 500) {
+              lastSave = now;
+              saveTheoreticalState();
+            }
+          },
+          () => {
+            if (genId !== theoreticalGenerationId) return;
+            theoreticalText = '';
+            if (theoreticalOverlayOpen) renderTheoreticalOverlay();
+          },
+          {
+            maxTokens: 1500,
+            idleTimeoutMs: 25000,
+            totalTimeoutMs: 60000,
+            signal: theoreticalAbortController.signal,
+            maxModels: 3
+          }
+        );
+
+        if (genId !== theoreticalGenerationId) return;
+
+        const finalText = (res?.text || theoreticalText || '').trim();
+        const finishReason = res?.finishReason || null;
+        theoreticalAbortController = null;
+
+        const truncatedByTokens = finishReason === 'length' || finishReason === 'MAX_TOKENS';
+        const tooShortOrBroken = !isTextLikelyComplete(finalText);
+
+        if (truncatedByTokens || tooShortOrBroken) {
+          theoreticalState = 'interrupted';
+          theoreticalText =
+            'Ответ оборвался до завершения сценария' +
+            (finishReason ? ` (finishReason: ${finishReason})` : '') +
+            '. Нажмите «Сгенерировать заново», чтобы получить полный текст.';
+        } else {
+          theoreticalText = finalText;
+          theoreticalState = 'ready';
+        }
+
+        if (!theoreticalOverlayOpen) hasUnreadTheoretical = true;
+
+        saveTheoreticalState();
+        updateTheoreticalBadge();
+        updateTtsAvailability();
+        if (theoreticalOverlayOpen) renderTheoreticalOverlay();
+      } catch (err) {
+        if (genId !== theoreticalGenerationId) return;
+        if (err?.name === 'AbortError') return;
+
+        console.warn('Theoretical generation failed:', err);
+        theoreticalAbortController = null;
+        theoreticalState = 'error';
+
+        let msg = err?.message || 'Ошибка генерации';
+        if (err?.isAuthError) msg = 'Неверный OpenRouter API-ключ (HTTP 401).';
+        if (err?.isCreditError) msg = 'Недостаточно кредитов OpenRouter для выбранной модели (HTTP 402).';
+        if (err?.isAccountLimit) msg = 'Дневной лимит бесплатных моделей OpenRouter исчерпан (50/день). Пополните баланс на $10 или подождите сброса.';
+        if (err?.isPerMinute) msg = 'Превышен лимит запросов в минуту (20/мин). Подождите немного.';
+        if (err?.status === 429 && !err?.isAccountLimit && !err?.isPerMinute) msg = 'Провайдер модели временно перегружен (HTTP 429). Нажмите «Сгенерировать заново».';
+        if (err?.isTimeout) msg = 'Модель слишком долго не отвечала. Нажмите «Сгенерировать заново».';
+
+        theoreticalText = msg;
+        if (!theoreticalOverlayOpen) hasUnreadTheoretical = true;
+
+        saveTheoreticalState();
+        updateTheoreticalBadge();
+        updateTtsAvailability();
+        if (theoreticalOverlayOpen) renderTheoreticalOverlay();
+      }
+    }
+
+    /* ───────────── Запуск сравнения ───────────── */
+
+    async function runComparison() {
+      if (isLoading) return;
+
+      stopTTS();
+      abortTheoretical();
+
+      const left   = leftEl.value.trim();
+      const right  = rightEl.value.trim();
+      const prompt = promptEl.value.trim();
+
+      saveFields();
+
+      if (!left || !right) {
+        compareGrid.classList.add('shake');
+        setTimeout(() => compareGrid.classList.remove('shake'), 400);
+        (!left ? leftEl : rightEl).focus();
+        return;
+      }
+
+      if (!apiKey.trim()) {
+        keyPanel.hidden = false;
+        apiKeyInput.focus();
+        responseCard.hidden = false;
+        responseEl.innerHTML = '<p class="error">Сначала вставь OpenRouter API-ключ в панели выше и нажми «Сохранить».</p>';
+        updateTtsAvailability();
+        return;
+      }
+
+      const effectivePrompt = prompt || 'Сравни объекты по ключевым характеристикам и дай вывод.';
+      const fullPrompt = buildPrompt(left, right, effectivePrompt);
+
+      theoreticalState = 'empty';
+      theoreticalText = '';
+      hasUnreadTheoretical = false;
+      saveTheoreticalState();
+      updateTheoreticalBadge();
+
+      ssSet('cmp_response_text', '');
+
+      setLoading(true);
+      responseCard.hidden = false;
+      responseEl.innerHTML = '<p class="placeholder">Думаю…</p>';
+      currentText = '';
+      updateTtsAvailability();
+
+      let lastTypeRender = 0;
+      const typewriter = createTypewriter((text, showCaret) => {
+        currentText = text;
+        const now = performance.now();
+        if (!showCaret || now - lastTypeRender > 75) {
+          lastTypeRender = now;
+          renderMarkdown(text, showCaret);
+        }
+      });
+      typewriter.reset();
+
+      try {
+        const res = await askOpenRouter(
+          fullPrompt,
+          (delta) => {
+            typewriter.push(delta);
+          },
+          () => {
+            typewriter.reset();
+          },
+          {
+            maxTokens: 4096,
+            idleTimeoutMs: 30000,
+            totalTimeoutMs: 90000,
+            maxModels: 4
+          }
+        );
+
+        const result = res?.text || '';
+        currentText = result;
+        ssSet('cmp_response_text', result);
+
+        saveLastQuery({
+          left,
+          right,
+          prompt: effectivePrompt,
+          mainAnswer: result
+        });
+
+        generateTheoreticalEvents(left, right, effectivePrompt, result);
+
+        if (!typewriter.getTyped() && result) {
+          typewriter.push(result);
+        }
+
+        typewriter.finish();
+        const finalText = await typewriter.donePromise();
+
+        currentText = finalText || result;
+        renderMarkdown(currentText, false);
+        saveResponseState();
+      } catch (err) {
+        console.error(err);
+        typewriter.reset();
+        currentText = '';
+        ssSet('cmp_response_text', '');
+
+        let html = '';
+        if (err instanceof TypeError) {
+          html =
+            `<p class="error">Сетевая ошибка / CORS: браузер или предпросмотр заблокировал запрос к OpenRouter.</p>
+             <p class="placeholder">Проверь интернет и обнови страницу.</p>`;
+        } else if (err?.isAuthError) {
+          html =
+            `<p class="error">Неверный OpenRouter API-ключ (HTTP 401).</p>
+             <p class="placeholder">Проверь ключ на <a href="https://openrouter.ai/keys" target="_blank" rel="noopener" style="color:#b9a8ff">openrouter.ai/keys</a> и сохрани его заново.</p>`;
+        } else if (err?.isCreditError) {
+          html =
+            `<p class="error">Недостаточно кредитов OpenRouter для выбранной модели (HTTP 402).</p>
+             <p class="placeholder">Очисти поле модели (чтобы использовать бесплатные) или пополни баланс в OpenRouter.</p>`;
+        } else if (err?.isAccountLimit) {
+          html =
+            `<p class="error">Дневной лимит бесплатных моделей OpenRouter исчерпан (HTTP 429).</p>
+             <p class="placeholder">Бесплатный тариф даёт 50 запросов/день. Лимит сбросится позже, либо пополни баланс на $10, чтобы поднять лимит до 1000/день.</p>`;
+        } else if (err?.isPerMinute) {
+          html =
+            `<p class="error">Слишком много запросов в минуту (HTTP 429).</p>
+             <p class="placeholder">Лимит бесплатных моделей — 20 запросов/мин. Подожди несколько секунд и попробуй снова.</p>`;
+        } else if (err?.status === 429) {
+          html =
+            `<p class="error">Провайдер модели временно перегружен (HTTP 429).</p>
+             <p class="placeholder">Попробуй ещё раз чуть позже или укажи другую модель в поле «Модель».</p>`;
+        } else {
+          const status = err?.status ? ` (HTTP ${err.status})` : '';
+          let hint = 'Проверь ключ и доступность модели в OpenRouter.';
+          if (err?.isTimeout) hint = 'Слишком долгое ожидание ответа. Попробуйте ещё раз или укажите более быструю модель.';
+          html =
+            `<p class="error">Не удалось получить ответ${status}: ${escapeHtml(err?.message || 'ошибка')}.</p>
+             <p class="placeholder">${escapeHtml(hint)}</p>`;
+        }
+
+        responseEl.innerHTML = html;
+      } finally {
+        setLoading(false);
+        updateTtsAvailability();
+      }
+    }
+
+    /* ───────────── События ───────────── */
+
+    leftEl.addEventListener('input', saveFields);
+    rightEl.addEventListener('input', saveFields);
+    promptEl.addEventListener('input', saveFields);
+
+    theoreticalBtn.addEventListener('click', openTheoreticalOverlay);
+    theoreticalBackBtn.addEventListener('click', closeTheoreticalOverlay);
+
+    theoreticalRetryBtn.addEventListener('click', () => {
+      if (!lastQuery || theoreticalState === 'generating') return;
+      generateTheoreticalEvents(
+        lastQuery.left,
+        lastQuery.right,
+        lastQuery.prompt,
+        lastQuery.mainAnswer
+      );
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && theoreticalOverlayOpen) {
+        closeTheoreticalOverlay();
+      }
+    });
+
+    ttsBtn.addEventListener('click', () => {
+      toggleTTSFor(ttsBtn, ttsMessageEl, currentText);
+    });
+
+    theoreticalTtsBtn.addEventListener('click', () => {
+      toggleTTSFor(theoreticalTtsBtn, theoreticalTtsMessageEl, theoreticalText);
+    });
+
+    keyToggleBtn.addEventListener('click', () => {
+      keyPanel.hidden = !keyPanel.hidden;
+      if (!keyPanel.hidden) {
+        apiKeyInput.value = apiKey;
+        modelInput.value = storageGet('openrouter_model') || '';
+        apiKeyInput.focus();
+      }
+    });
+
+    showKeyBtn.addEventListener('click', () => {
+      const isPwd = apiKeyInput.type === 'password';
+      apiKeyInput.type = isPwd ? 'text' : 'password';
+      showKeyBtn.textContent = isPwd ? 'Скрыть' : 'Показать';
+    });
+
+    saveKeyBtn.addEventListener('click', () => {
+      apiKey = apiKeyInput.value.trim();
+      storageSet('openrouter_api_key', apiKey);
+      storageSet('openrouter_model', modelInput.value.trim());
+      dynamicFreeModels = null;
+      updateKeyUI();
+      keyPanel.hidden = true;
+      saveKeyBtn.textContent = 'Сохранено';
+      setTimeout(() => (saveKeyBtn.textContent = 'Сохранить'), 1200);
+    });
+
+    submitBtn.addEventListener('click', runComparison);
+
+    promptEl.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        runComparison();
+      }
+    });
+
+    document.querySelectorAll('.chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const ex = examples[chip.dataset.example];
+        if (!ex) return;
+        leftEl.value   = ex.left;
+        rightEl.value  = ex.right;
+        promptEl.value = ex.prompt;
+        saveFields();
+        promptEl.focus();
+      });
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!currentText) return;
+      try {
+        await navigator.clipboard.writeText(currentText);
+        copyBtn.textContent = 'Скопировано';
+        setTimeout(() => (copyBtn.textContent = 'Копировать'), 1500);
+      } catch {}
+    });
+
+    window.addEventListener('beforeunload', () => {
+      stopTTS();
+    });
+
+    loadState();
+
+    setTimeout(() => {
+      console.log('TTS ready:', getTTSEngineDescription());
+    }, 500);
+  </script>
+</body>
+</html>
